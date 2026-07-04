@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Service Triage Decision Desk</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="topbar" aria-label="Decision overview">
+        <div>
+          <p class="eyebrow">Live service queue</p>
+          <h1>Service Triage Decision Desk</h1>
+        </div>
+        <div class="topbar-actions">
+          <label class="capacity-control">
+            Staff available
+            <span>
+              <input id="staffInput" type="number" min="0" max="8" step="1" />
+              people
+            </span>
+          </label>
+          <label class="capacity-control">
+            Slots left today
+            <span>
+              <input id="slotsInput" type="number" min="0" max="12" step="1" />
+              slots
+            </span>
+          </label>
+          <label class="capacity-control">
+            Refund approval
+            <span>
+              <input id="refundLimitInput" type="number" min="0" max="5000" step="10" />
+              max
+            </span>
+          </label>
+          <button id="copySummaryButton" type="button">Copy Plan</button>
+          <button id="resetButton" type="button" class="quiet-button">Reset</button>
+        </div>
+      </section>
+
+      <section class="metrics" aria-label="Triage metrics">
+        <article class="metric">
+          <span class="metric-label">Handle first</span>
+          <strong id="firstPriority">-</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-label">AI can resolve</span>
+          <strong id="aiResolvedCount">0</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-label">Staff load</span>
+          <strong id="staffLoad">0 / 0</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-label">Manager approvals</span>
+          <strong id="managerApprovals">0</strong>
+        </article>
+      </section>
+
+      <section class="workspace">
+        <aside class="queue-panel" aria-label="Incoming requests">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Five incoming requests</p>
+              <h2>Priority Queue</h2>
+            </div>
+            <button id="sortButton" type="button" class="icon-button" aria-label="Toggle queue order" title="Toggle queue order">Sort</button>
+          </div>
+          <div id="requestList" class="request-list"></div>
+        </aside>
+
+        <section class="decision-panel" aria-label="Decision screen">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Selected request</p>
+              <h2 id="selectedTitle">Request</h2>
+            </div>
+            <span id="selectedDecision" class="decision-pill">-</span>
+          </div>
+
+          <form id="requestForm" class="request-form">
+            <div class="form-grid">
+              <label>
+                Customer
+                <input id="customerInput" type="text" autocomplete="off" />
+              </label>
+              <label>
+                Request type
+                <select id="typeInput">
+                  <option>VIP booking canceled</option>
+                  <option>New customer booking</option>
+                  <option>Double charge complaint</option>
+                  <option>Pricing question</option>
+                  <option>Urgent issue with review threat</option>
+                </select>
+              </label>
+              <label>
+                Channel
+                <select id="channelInput">
+                  <option>Phone</option>
+                  <option>WhatsApp</option>
+                  <option>Email</option>
+                  <option>Web chat</option>
+                  <option>Instagram DM</option>
+                </select>
+              </label>
+              <label>
+                VIP status
+                <select id="vipInput">
+                  <option value="yes">On VIP list</option>
+                  <option value="no">Not VIP</option>
+                </select>
+              </label>
+              <label>
+                Refund amount
+                <input id="refundInput" type="number" min="0" max="10000" step="10" />
+              </label>
+              <label>
+                Needs appointment slot
+                <select id="slotInput">
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="score-controls">
+              <label class="range-row">
+                <span>Urgency</span>
+                <input id="urgencyInput" type="range" min="1" max="5" step="1" />
+                <strong id="urgencyValue">0</strong>
+              </label>
+              <label class="range-row">
+                <span>Customer emotion</span>
+                <input id="emotionInput" type="range" min="1" max="5" step="1" />
+                <strong id="emotionValue">0</strong>
+              </label>
+              <label class="range-row">
+                <span>Reputation risk</span>
+                <input id="reputationInput" type="range" min="1" max="5" step="1" />
+                <strong id="reputationValue">0</strong>
+              </label>
+              <label class="range-row">
+                <span>AI confidence</span>
+                <input id="aiConfidenceInput" type="range" min="1" max="5" step="1" />
+                <strong id="aiConfidenceValue">0</strong>
+              </label>
+            </div>
+
+            <label class="notes-field">
+              Incoming message
+              <textarea id="messageInput" rows="4"></textarea>
+            </label>
+          </form>
+
+          <div class="decision-cards" aria-label="Decision recommendation">
+            <article class="decision-card">
+              <span>Priority</span>
+              <strong id="routeDecision">-</strong>
+            </article>
+            <article class="decision-card">
+              <span>AI confidence</span>
+              <strong id="resourceDecision">-</strong>
+            </article>
+            <article class="decision-card">
+              <span>Recommended action</span>
+              <strong id="nextActionDecision">-</strong>
+            </article>
+            <article class="decision-card">
+              <span>Owner</span>
+              <strong id="ownerDecision">-</strong>
+            </article>
+          </div>
+
+          <div class="decision-strip" aria-label="Selected request explanation">
+            <div class="score-gauge">
+              <div id="scoreRing" class="score-ring">
+                <span id="selectedScore">0</span>
+              </div>
+              <div>
+                <p class="eyebrow">Priority score</p>
+                <strong id="scoreLabel">Needs review</strong>
+              </div>
+            </div>
+            <div class="reason-panel">
+              <p class="eyebrow">Reason</p>
+              <div class="reason-list" id="reasonList"></div>
+            </div>
+          </div>
+
+          <section class="message-box" aria-label="Suggested response">
+            <div class="panel-heading compact">
+              <div>
+                <p class="eyebrow">Suggested response</p>
+                <h2>Response To Send</h2>
+              </div>
+              <button id="copyMessageButton" type="button" class="quiet-button">Copy Message</button>
+            </div>
+            <div class="message-grid">
+              <label>
+                Suggested customer response
+                <textarea id="outboundMessage" rows="5" readonly></textarea>
+              </label>
+              <label>
+                Owner handoff note
+                <textarea id="internalMessage" rows="5" readonly></textarea>
+              </label>
+            </div>
+          </section>
+        </section>
+
+        <aside class="criteria-panel" aria-label="Rules and ranking">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Available tools</p>
+              <h2>Rules</h2>
+            </div>
+          </div>
+
+          <div class="tool-toggles">
+            <label class="toggle-row">
+              <input id="vipListInput" type="checkbox" />
+              VIP list available
+            </label>
+            <label class="toggle-row">
+              <input id="knowledgeBaseInput" type="checkbox" />
+              Knowledge base available
+            </label>
+          </div>
+
+          <div class="rule-list">
+            <div>Only <strong id="ruleStaff">2</strong> staff members are available.</div>
+            <div>Only <strong id="ruleSlots">3</strong> appointment slots are left today.</div>
+            <div>Refunds above <strong id="ruleRefund">$150</strong> need manager approval.</div>
+            <div>AI may resolve when confidence is high and no approval is required.</div>
+          </div>
+
+          <div class="rank-panel">
+            <div class="panel-heading compact">
+              <div>
+                <p class="eyebrow">Order to handle</p>
+                <h2>Decision Order</h2>
+              </div>
+            </div>
+            <ol id="rankingList" class="ranking-list"></ol>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
